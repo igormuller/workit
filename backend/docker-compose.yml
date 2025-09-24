@@ -1,0 +1,69 @@
+version: '3'
+services:
+    app:
+        build:
+            context: ./
+            dockerfile: ./Dockerfile
+        working_dir: /usr/share/nginx/html/ 
+        container_name: backend_api
+        ports:
+            - '${APP_PORT:-8080}:80'
+        environment:
+            - TZ=${APP_TIMEZONE:-UTC}
+        volumes: 
+            - './:/usr/share/nginx/html'
+        # restart: always
+        networks:
+            - develop
+        depends_on:
+            - mysql
+            # - redis
+    mysql:
+        image: 'mysql/mysql-server:5.7'
+        ports:
+            - '${DB_PORT}:3306'
+        environment:
+            MYSQL_ROOT_PASSWORD: '${DB_PASSWORD}'
+            MYSQL_ROOT_HOST: '%'
+            MYSQL_DATABASE: '${DB_DATABASE}'
+            MYSQL_USER: '${DB_PASSWORD}'
+            MYSQL_PASSWORD: '${DB_PASSWORD}'
+            MYSQL_ALLOW_EMPTY_PASSWORD: 1
+        volumes:
+            - 'develop-mysql:/var/lib/mysql'
+        # restart: always
+        networks:
+            - develop
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-p${DB_PASSWORD}"]
+            retries: 3
+            timeout: 5s
+    # redis:
+    #     image: 'redis:alpine'
+    #     ports:
+    #         - '${REDIS_PORT}:6379'
+    #     volumes:
+    #         - 'develop-redis:/data'
+    #     restart: always
+    #     networks:
+    #         - develop
+    #     healthcheck:
+    #         test: ["CMD", "redis-cli", "ping"]
+    #         retries: 3
+    #         timeout: 5s
+    # mailhog:
+    #     image: 'mailhog/mailhog:latest'
+    #     ports:
+    #         - '${MAIL_PORT}:1025'
+    #         - '${MAILHOG_DASHBOARD_PORT:-8025}:8025'
+    #     restart: always
+    #     networks:
+    #         - develop
+networks:
+  develop:
+    driver: bridge
+volumes:
+  develop-mysql:
+    driver: local
+#   develop-redis:
+#     driver: local
